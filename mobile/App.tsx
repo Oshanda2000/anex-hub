@@ -4,17 +4,21 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
 import { FavoritesScreen } from './src/screens/FavoritesScreen';
+import { SplashScreen } from './src/screens/SplashScreen';
 import { PostForm } from './src/components/PostForm';
 import { AuthModal } from './src/components/AuthModal';
 import { ProfileModal } from './src/components/ProfileModal';
 
 import { getUser, clearUser, saveUser } from './src/utils/storage';
 import { User } from './src/types';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { colors, spacing, shadows, borderRadius, typography } from './src/constants/theme';
 
-export default function App() {
+function AppContent() {
+  const { theme, colors: themeColors } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState<'home' | 'saved'>('home');
 
   // Modals
@@ -25,12 +29,17 @@ export default function App() {
   useEffect(() => {
     const load = async () => {
       try {
-        const userData = await getUser();
+        // Simulate minimum splash time
+        const splashTimer = new Promise(resolve => setTimeout(resolve, 3000));
+        const userDataPromise = getUser();
+
+        const [_, userData] = await Promise.all([splashTimer, userDataPromise]);
         setUser(userData);
       } catch (error) {
         console.error('Failed to load user', error);
       } finally {
         setIsLoading(false);
+        setShowSplash(false);
       }
     };
     load();
@@ -80,17 +89,24 @@ export default function App() {
     }
   };
 
+  if (showSplash) {
+    return <SplashScreen />;
+  }
+
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.loadingContainer, { backgroundColor: themeColors.background }]}>
+        <ActivityIndicator size="large" color={themeColors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+    <View style={[styles.container, { backgroundColor: themeColors.background }]}>
+      <StatusBar
+        barStyle={theme === 'dark' ? "light-content" : "dark-content"}
+        backgroundColor={themeColors.background}
+      />
 
       <View style={styles.content}>
         {activeTab === 'home' ? (
@@ -105,7 +121,7 @@ export default function App() {
       </View>
 
       {/* Bottom Tab Bar */}
-      <View style={styles.bottomTab}>
+      <View style={[styles.bottomTab, { backgroundColor: themeColors.surface, borderTopColor: themeColors.borderLight }]}>
         {/* Home Tab */}
         <TouchableOpacity
           style={styles.tabItem}
@@ -114,9 +130,9 @@ export default function App() {
           <Ionicons
             name={activeTab === 'home' ? 'home' : 'home-outline'}
             size={24}
-            color={activeTab === 'home' ? colors.primary : colors.textSecondary}
+            color={activeTab === 'home' ? themeColors.primary : themeColors.textSecondary}
           />
-          <Text style={[styles.tabLabel, activeTab === 'home' && styles.tabLabelActive]}>Explore</Text>
+          <Text style={[styles.tabLabel, { color: activeTab === 'home' ? themeColors.primary : themeColors.textSecondary }]}>Explore</Text>
         </TouchableOpacity>
 
         {/* Center Post Button */}
@@ -125,8 +141,8 @@ export default function App() {
           onPress={handlePostListing}
           activeOpacity={0.8}
         >
-          <View style={styles.tabCenterBtn}>
-            <Ionicons name="add" size={32} color={colors.surface} />
+          <View style={[styles.tabCenterBtn, { backgroundColor: themeColors.secondary }]}>
+            <Ionicons name="add" size={32} color="#fff" />
           </View>
         </TouchableOpacity>
 
@@ -138,9 +154,9 @@ export default function App() {
           <Ionicons
             name={activeTab === 'saved' ? 'heart' : 'heart-outline'}
             size={24}
-            color={activeTab === 'saved' ? colors.primary : colors.textSecondary}
+            color={activeTab === 'saved' ? themeColors.primary : themeColors.textSecondary}
           />
-          <Text style={[styles.tabLabel, activeTab === 'saved' && styles.tabLabelActive]}>Saved</Text>
+          <Text style={[styles.tabLabel, { color: activeTab === 'saved' ? themeColors.primary : themeColors.textSecondary }]}>Saved</Text>
         </TouchableOpacity>
       </View>
 
@@ -171,10 +187,17 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     flex: 1,

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, borderRadius, typography, shadows } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { BodimListing, POPULAR_CITIES } from '../types';
 import { getListings, loadSampleData, deleteListing } from '../utils/storage';
 import { ListingCard } from '../components/ListingCard';
@@ -28,6 +29,7 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onPostListing, onProfile, user }: HomeScreenProps) {
+    const { colors: themeColors, theme, toggleTheme } = useTheme();
     const [listings, setListings] = useState<BodimListing[]>([]);
     const [filteredListings, setFilteredListings] = useState<BodimListing[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -114,46 +116,65 @@ export function HomeScreen({ onPostListing, onProfile, user }: HomeScreenProps) 
     };
 
     return (
-        <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+        <View style={[styles.container, { backgroundColor: themeColors.background }]}>
+            <StatusBar barStyle="light-content" backgroundColor={themeColors.primary} />
 
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, { backgroundColor: themeColors.primary }]}>
                 <View style={styles.headerTop}>
                     <View style={styles.logoContainer}>
-                        <View style={styles.logoIcon}>
-                            <Ionicons name="home" size={18} color={colors.secondary} />
+                        <View style={[styles.logoIcon, { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
+                            <Ionicons name="home" size={18} color={themeColors.secondary} />
                         </View>
                         <Text style={styles.appName}>
-                            ANEX <Text style={styles.appHub}>HUB</Text>
+                            ANEX <Text style={[styles.appHub, { color: themeColors.secondary }]}>HUB</Text>
                         </Text>
                     </View>
-                    <TouchableOpacity onPress={onProfile}>
-                        {user ? (
-                            <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
-                            </View>
-                        ) : (
-                            <View style={styles.loginBtn}>
-                                <Text style={styles.loginBtnText}>Sign In</Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        {/* Theme Toggle */}
+                        <TouchableOpacity
+                            onPress={toggleTheme}
+                            style={{
+                                padding: 8,
+                                backgroundColor: 'rgba(255,255,255,0.1)',
+                                borderRadius: 20
+                            }}
+                        >
+                            <Ionicons
+                                name={theme === 'dark' ? 'sunny' : 'moon'}
+                                size={20}
+                                color="#fff"
+                            />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity onPress={onProfile}>
+                            {user ? (
+                                <View style={[styles.avatar, { backgroundColor: themeColors.secondary }]}>
+                                    <Text style={[styles.avatarText, { color: themeColors.primary }]}>{user.name.charAt(0).toUpperCase()}</Text>
+                                </View>
+                            ) : (
+                                <View style={styles.loginBtn}>
+                                    <Text style={styles.loginBtnText}>Sign In</Text>
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                    </View>
                 </View>
 
                 {/* Search Bar */}
-                <View style={styles.searchBar}>
-                    <Ionicons name="search" size={20} color={colors.textMuted} />
+                <View style={[styles.searchBar, { backgroundColor: themeColors.surface }]}>
+                    <Ionicons name="search" size={20} color={themeColors.textMuted} />
                     <TextInput
-                        style={styles.searchInput}
+                        style={[styles.searchInput, { color: themeColors.text }]}
                         placeholder="Search location, city..."
-                        placeholderTextColor={colors.textMuted}
+                        placeholderTextColor={themeColors.textMuted}
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                     />
                     {searchQuery.length > 0 && (
                         <TouchableOpacity onPress={() => setSearchQuery('')}>
-                            <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+                            <Ionicons name="close-circle" size={16} color={themeColors.textMuted} />
                         </TouchableOpacity>
                     )}
                 </View>
@@ -170,22 +191,22 @@ export function HomeScreen({ onPostListing, onProfile, user }: HomeScreenProps) 
 
             {/* Content Actions (Results Count + Sort) */}
             <View style={styles.actionsBar}>
-                <Text style={styles.resultsCount}>
+                <Text style={[styles.resultsCount, { color: themeColors.textSecondary }]}>
                     {filteredListings.length} {filteredListings.length === 1 ? 'place' : 'places'} found
                 </Text>
                 <TouchableOpacity
-                    style={styles.sortBtn}
+                    style={[styles.sortBtn, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
                     onPress={() => setShowSortModal(true)}
                 >
-                    <Ionicons name="filter" size={16} color={colors.text} />
-                    <Text style={styles.sortBtnText}>Sort</Text>
+                    <Ionicons name="filter" size={16} color={themeColors.text} />
+                    <Text style={[styles.sortBtnText, { color: themeColors.text }]}>Sort</Text>
                 </TouchableOpacity>
             </View>
 
             {/* List */}
             {isLoading ? (
                 <View style={styles.centerContainer}>
-                    <ActivityIndicator size="large" color={colors.secondary} />
+                    <ActivityIndicator size="large" color={themeColors.secondary} />
                 </View>
             ) : (
                 <FlatList
@@ -200,20 +221,20 @@ export function HomeScreen({ onPostListing, onProfile, user }: HomeScreenProps) 
                     )}
                     contentContainerStyle={styles.listContent}
                     refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.secondary} />
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={themeColors.secondary} />
                     }
                     ListEmptyComponent={
                         <View style={styles.emptyState}>
-                            <Ionicons name="search-outline" size={64} color={colors.textLight} />
-                            <Text style={styles.emptyTitle}>No listings found</Text>
-                            <Text style={styles.emptyText}>Try adjusting your search or filters</Text>
+                            <Ionicons name="search-outline" size={64} color={themeColors.textLight} />
+                            <Text style={[styles.emptyTitle, { color: themeColors.text }]}>No listings found</Text>
+                            <Text style={[styles.emptyText, { color: themeColors.textSecondary }]}>Try adjusting your search or filters</Text>
                         </View>
                     }
                 />
             )}
 
             {/* FAB */}
-            <TouchableOpacity style={styles.fab} onPress={onPostListing} activeOpacity={0.8}>
+            <TouchableOpacity style={[styles.fab, { backgroundColor: themeColors.secondary }]} onPress={onPostListing} activeOpacity={0.8}>
                 <Ionicons name="add" size={32} color="#fff" />
             </TouchableOpacity>
 

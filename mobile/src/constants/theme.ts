@@ -1,4 +1,4 @@
-export const colors = {
+export const lightColors = {
     // Primary - Navy Blue (Brand Core)
     primary: '#0B1C2D',
     primaryLight: '#38BDF8', // sky-400
@@ -49,10 +49,67 @@ export const colors = {
     male: '#3B82F6', // blue-500
     female: '#EC4899', // pink-500
 
-    // Gradient colors
-    gradientStart: '#2DD4BF',
-    gradientEnd: '#38BDF8',
+    // UI Elements
+    switchTrack: '#E2E8F0',
+    switchThumb: '#FFFFFF',
 };
+
+export const darkColors = {
+    // Primary
+    primary: '#0B1C2D', // Keep brand
+    primaryLight: '#0EA5E9',
+    primaryLighter: '#1E293B',
+
+    // Secondary
+    secondary: '#2DD4BF',
+    secondaryDark: '#14B8A6',
+    secondaryLight: '#134E4A',
+
+    // Background & Surface
+    background: '#0F172A', // slate-900
+    surface: '#1E293B', // slate-800
+    surfaceAlt: '#334155', // slate-700
+    surfaceElevated: '#334155',
+
+    // Text
+    text: '#F8FAFC', // slate-50
+    textSecondary: '#CBD5E1', // slate-300
+    textMuted: '#94A3B8', // slate-400
+    textLight: '#475569', // slate-600
+    textInverse: '#FFFFFF',
+
+    // Borders
+    border: '#334155', // slate-700
+    borderLight: '#1E293B', // slate-800
+    borderDark: '#475569', // slate-600
+
+    // Status (Keep mostly same but adjust backgrounds)
+    error: '#F87171',
+    errorLight: 'rgba(239, 68, 68, 0.2)',
+    success: '#34D399',
+    successLight: 'rgba(16, 185, 129, 0.2)',
+    warning: '#FBBF24',
+    warningLight: 'rgba(245, 158, 11, 0.2)',
+    info: '#60A5FA',
+    infoLight: 'rgba(59, 130, 246, 0.2)',
+
+    // Special
+    overlay: 'rgba(0, 0, 0, 0.8)',
+    overlayLight: 'rgba(0, 0, 0, 0.5)',
+
+    featured: '#A78BFA',
+    verified: '#34D399',
+
+    male: '#60A5FA',
+    female: '#F472B6',
+
+    // UI Elements
+    switchTrack: '#334155',
+    switchThumb: '#F8FAFC',
+};
+
+// Default export for backward compatibility during refactor
+export const colors = lightColors;
 
 export const spacing = {
     xxs: 2,
