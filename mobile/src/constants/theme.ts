@@ -1,14 +1,13 @@
 export const colors = {
-    // Primary - Deep Teal/Cyan gradient feel
-    primary: '#0891B2', // cyan-600
-    primaryDark: '#0E7490', // cyan-700
-    primaryLight: '#A5F3FC', // cyan-200
-    primaryLighter: '#ECFEFF', // cyan-50
+    // Primary - Navy Blue (Brand Core)
+    primary: '#0B1C2D',
+    primaryLight: '#38BDF8', // sky-400
+    primaryLighter: '#BAE6FD', // sky-200
 
-    // Secondary - Warm Orange for CTAs
-    secondary: '#F97316', // orange-500
-    secondaryDark: '#EA580C', // orange-600
-    secondaryLight: '#FFEDD5', // orange-100
+    // Secondary - Cyan/Teal (Accents)
+    secondary: '#2DD4BF', // teal-400
+    secondaryDark: '#0D9488', // teal-600
+    secondaryLight: '#99F6E4', // teal-200
 
     // Background & Surface
     background: '#F8FAFC', // slate-50
@@ -21,6 +20,7 @@ export const colors = {
     textSecondary: '#475569', // slate-600
     textMuted: '#94A3B8', // slate-400
     textLight: '#CBD5E1', // slate-300
+    textInverse: '#FFFFFF',
 
     // Borders
     border: '#E2E8F0', // slate-200
@@ -38,8 +38,8 @@ export const colors = {
     infoLight: '#DBEAFE', // blue-100
 
     // Special
-    overlay: 'rgba(15, 23, 42, 0.6)', // dark overlay
-    overlayLight: 'rgba(15, 23, 42, 0.3)',
+    overlay: 'rgba(11, 28, 45, 0.6)',
+    overlayLight: 'rgba(11, 28, 45, 0.3)',
 
     // Feature badges
     featured: '#8B5CF6', // violet-500
@@ -49,9 +49,9 @@ export const colors = {
     male: '#3B82F6', // blue-500
     female: '#EC4899', // pink-500
 
-    // Gradient colors for hero sections
-    gradientStart: '#0891B2',
-    gradientEnd: '#0E7490',
+    // Gradient colors
+    gradientStart: '#2DD4BF',
+    gradientEnd: '#38BDF8',
 };
 
 export const spacing = {

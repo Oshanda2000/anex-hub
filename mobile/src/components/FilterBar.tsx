@@ -124,38 +124,7 @@ export function FilterBar({ onFilterChange, onSearch }: FilterBarProps) {
                 </TouchableOpacity>
             </View>
 
-            {/* Quick City Filters */}
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.citiesContainer}
-            >
-                <TouchableOpacity
-                    style={[styles.cityChip, !selectedCity && styles.cityChipActive]}
-                    onPress={() => {
-                        setSelectedCity('');
-                        onFilterChange({ city: '' });
-                    }}
-                >
-                    <Text style={[styles.cityChipText, !selectedCity && styles.cityChipTextActive]}>
-                        All Cities
-                    </Text>
-                </TouchableOpacity>
-                {POPULAR_CITIES.slice(0, 8).map((city) => (
-                    <TouchableOpacity
-                        key={city}
-                        style={[styles.cityChip, selectedCity === city && styles.cityChipActive]}
-                        onPress={() => {
-                            setSelectedCity(city);
-                            onFilterChange({ city });
-                        }}
-                    >
-                        <Text style={[styles.cityChipText, selectedCity === city && styles.cityChipTextActive]}>
-                            {city}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </ScrollView>
+
 
             {/* Filter Modal */}
             <Modal

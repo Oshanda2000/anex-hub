@@ -51,10 +51,19 @@ export interface BodimListing {
     facilities: PropertyFacilities;
     details: PropertyDetails;
 
+    // Financial & Rules
+    deposit?: number;
+    waterBill?: 'included' | 'separate';
+    electricityBill?: 'included' | 'separate';
+    availableFrom?: string; // ISO Date
+    studentOnly?: boolean;
+
     // Additional metadata
     views?: number;
     isFeatured?: boolean;
     isVerified?: boolean;
+    userId: string;
+    updatedAt?: string;
 }
 
 export interface FilterState {

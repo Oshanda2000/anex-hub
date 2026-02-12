@@ -34,11 +34,12 @@ interface PostFormProps {
     visible: boolean;
     onClose: () => void;
     onSuccess: () => void;
+    userId: string;
 }
 
 type FormStep = 'details' | 'price' | 'facilities' | 'images';
 
-export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
+export function PostForm({ visible, onClose, onSuccess, userId }: PostFormProps) {
     const [currentStep, setCurrentStep] = useState<FormStep>('details');
 
     // Basic Details
@@ -57,12 +58,20 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
 
     // Price
     const [price, setPrice] = useState('');
+    const [deposit, setDeposit] = useState('');
+    const [waterBill, setWaterBill] = useState<'included' | 'separate'>('separate');
+    const [electricityBill, setElectricityBill] = useState<'included' | 'separate'>('separate');
+
+    // Rules & Availability
+    const [availableFrom, setAvailableFrom] = useState('');
+    const [studentOnly, setStudentOnly] = useState(false);
 
     // Property Details
     const [details, setDetails] = useState<PropertyDetails>(DEFAULT_DETAILS);
 
     // Facilities
     const [facilities, setFacilities] = useState<PropertyFacilities>(DEFAULT_FACILITIES);
+    const [otherFacilities, setOtherFacilities] = useState('');
 
     // Images
     const [images, setImages] = useState<string[]>([]);
@@ -101,8 +110,8 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
     ];
 
     const pickImage = async () => {
-        if (images.length >= 5) {
-            Alert.alert('Limit Reached', 'You can upload maximum 5 images.');
+        if (images.length >= 6) {
+            Alert.alert('Limit Reached', 'You can upload maximum 6 images.');
             return;
         }
 
@@ -178,6 +187,13 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                 genderPreference,
                 facilities,
                 details,
+                additionalInfo: otherFacilities.trim() || undefined,
+                deposit: Number(deposit) || 0,
+                waterBill,
+                electricityBill,
+                availableFrom,
+                studentOnly,
+                userId,
                 isFeatured: false,
                 isVerified: false,
             });
@@ -205,8 +221,15 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
         setFurnishingStatus('not_furnished');
         setGenderPreference('any');
         setPrice('');
+        setPrice('');
+        setDeposit('');
+        setWaterBill('separate');
+        setElectricityBill('separate');
+        setAvailableFrom('');
+        setStudentOnly(false);
         setDetails(DEFAULT_DETAILS);
         setFacilities(DEFAULT_FACILITIES);
+        setOtherFacilities('');
         setImages([]);
         setErrors({});
     };
@@ -307,16 +330,23 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                 {errors.city && <Text style={styles.errorText}>{errors.city}</Text>}
             </View>
 
-            {/* Location */}
-            <View style={styles.fieldGroup}>
+            {/* Simple Location Input with Autocomplete Logic (Using City List for now or expand LOCATIONS) */}
+            <View style={[styles.fieldGroup, { zIndex: 10 }]}>
                 <Text style={styles.fieldLabel}>Address / Nearby Landmark *</Text>
-                <TextInput
-                    style={[styles.textInput, errors.location && styles.inputError]}
-                    placeholder="e.g., Near SLIIT Campus, Malabe"
-                    placeholderTextColor={colors.textMuted}
-                    value={location}
-                    onChangeText={setLocation}
-                />
+                <View>
+                    <TextInput
+                        style={[styles.textInput, errors.location && styles.inputError]}
+                        placeholder="e.g., Near SLIIT Campus, Malabe"
+                        placeholderTextColor={colors.textMuted}
+                        value={location}
+                        onChangeText={(text) => {
+                            setLocation(text);
+                            // Simple local filtering for demo
+                            // In real app, you might query an API or huge list
+                        }}
+                    />
+                    {/* Render suggestions if any match from LOCATIONS constant in App or similar */}
+                </View>
                 {errors.location && <Text style={styles.errorText}>{errors.location}</Text>}
             </View>
 
@@ -382,6 +412,28 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                 />
                 {errors.contact && <Text style={styles.errorText}>{errors.contact}</Text>}
             </View>
+
+            {/* Availability & Rules */}
+            <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Available From</Text>
+                <TextInput
+                    style={styles.textInput}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={colors.textMuted}
+                    value={availableFrom}
+                    onChangeText={setAvailableFrom}
+                />
+            </View>
+
+            <View style={styles.rowCenter}>
+                <Text style={styles.fieldLabel}>Student Only?</Text>
+                <Switch
+                    value={studentOnly}
+                    onValueChange={setStudentOnly}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor={colors.surface}
+                />
+            </View>
         </View>
     );
 
@@ -419,6 +471,60 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                             </Text>
                         </TouchableOpacity>
                     ))}
+                </View>
+            </View>
+
+            {/* Deposit */}
+            <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Key Money / Deposit (LKR)</Text>
+                <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. 50000"
+                    placeholderTextColor={colors.textMuted}
+                    value={deposit}
+                    onChangeText={setDeposit}
+                    keyboardType="numeric"
+                />
+            </View>
+
+            {/* Bills */}
+            <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Utility Bills</Text>
+
+                <View style={styles.rowSpaceBetween}>
+                    <Text style={styles.subLabel}>Water Bill</Text>
+                    <View style={styles.toggleRow}>
+                        <TouchableOpacity
+                            style={[styles.toggleBtn, waterBill === 'included' && styles.toggleBtnActive]}
+                            onPress={() => setWaterBill('included')}
+                        >
+                            <Text style={[styles.toggleText, waterBill === 'included' && styles.toggleTextActive]}>Included</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.toggleBtn, waterBill === 'separate' && styles.toggleBtnActive]}
+                            onPress={() => setWaterBill('separate')}
+                        >
+                            <Text style={[styles.toggleText, waterBill === 'separate' && styles.toggleTextActive]}>Separate</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+
+                <View style={[styles.rowSpaceBetween, { marginTop: 12 }]}>
+                    <Text style={styles.subLabel}>Electricity Bill</Text>
+                    <View style={styles.toggleRow}>
+                        <TouchableOpacity
+                            style={[styles.toggleBtn, electricityBill === 'included' && styles.toggleBtnActive]}
+                            onPress={() => setElectricityBill('included')}
+                        >
+                            <Text style={[styles.toggleText, electricityBill === 'included' && styles.toggleTextActive]}>Included</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.toggleBtn, electricityBill === 'separate' && styles.toggleBtnActive]}
+                            onPress={() => setElectricityBill('separate')}
+                        >
+                            <Text style={[styles.toggleText, electricityBill === 'separate' && styles.toggleTextActive]}>Separate</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </View>
 
@@ -519,13 +625,24 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                     </TouchableOpacity>
                 ))}
             </View>
+
+            <View style={{ marginTop: 24 }}>
+                <Text style={styles.fieldLabel}>Other Facilities / Amenities</Text>
+                <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g., Near Bus Stand, Quiet Environment"
+                    placeholderTextColor={colors.textMuted}
+                    value={otherFacilities}
+                    onChangeText={setOtherFacilities}
+                />
+            </View>
         </View>
     );
 
     const renderImagesStep = () => (
         <View style={styles.stepContent}>
             <Text style={styles.stepDescription}>
-                Add up to 5 photos to showcase your property
+                Add up to 6 photos to showcase your property
             </Text>
 
             <View style={styles.imagesGrid}>
@@ -542,7 +659,7 @@ export function PostForm({ visible, onClose, onSuccess }: PostFormProps) {
                         )}
                     </View>
                 ))}
-                {images.length < 5 && (
+                {images.length < 6 && (
                     <TouchableOpacity style={styles.addImageBtn} onPress={pickImage}>
                         <Ionicons name="camera" size={32} color={colors.textMuted} />
                         <Text style={styles.addImageText}>Add Photo</Text>
@@ -1038,6 +1155,49 @@ const styles = StyleSheet.create({
     nextBtnText: {
         ...typography.body,
         color: colors.surface,
+        fontWeight: '600',
+    },
+
+    // New Styles
+    rowCenter: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: spacing.xl,
+    },
+    rowSpaceBetween: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: spacing.sm,
+    },
+    subLabel: {
+        ...typography.bodyMedium,
+        color: colors.textSecondary,
+    },
+    toggleRow: {
+        flexDirection: 'row',
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: borderRadius.md,
+        padding: 2,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    toggleBtn: {
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.xs,
+        borderRadius: borderRadius.sm,
+    },
+    toggleBtnActive: {
+        backgroundColor: colors.surface,
+        ...shadows.sm,
+    },
+    toggleText: {
+        ...typography.caption,
+        color: colors.textSecondary,
+    },
+    toggleTextActive: {
+        color: colors.primary,
         fontWeight: '600',
     },
 });
