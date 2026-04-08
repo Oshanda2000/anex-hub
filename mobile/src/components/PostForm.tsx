@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
     View,
     Text,
@@ -50,6 +50,14 @@ type FormStep = 'details' | 'price' | 'facilities' | 'images';
 export function PostForm({ visible, onClose, onSuccess, userId, editListing }: PostFormProps) {
     const { colors } = useTheme();
     const [currentStep, setCurrentStep] = useState<FormStep>('details');
+    const scrollRef = useRef<ScrollView>(null);
+
+    useEffect(() => {
+        // Reset scroll position to top when step changes
+        setTimeout(() => {
+            scrollRef.current?.scrollTo({ y: 0, animated: false });
+        }, 10);
+    }, [currentStep]);
 
     // Basic Details
     const [title, setTitle] = useState(editListing?.title ?? '');
@@ -1327,6 +1335,7 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
 
                 {/* Content */}
                 <ScrollView
+                    ref={scrollRef}
                     style={styles.scrollContent}
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"

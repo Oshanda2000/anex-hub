@@ -252,10 +252,10 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
                         </View>
                         <View>
                             <Text style={styles.appName}>
-                                <Text style={styles.appNamePrimary}>AneX </Text>
+                                <Text style={[styles.appNamePrimary, { color: themeColors.textInverse }]}>AneX </Text>
                                 <Text style={styles.appNameSecondary}>Hub</Text>
                             </Text>
-                            <Text style={styles.tagline}>A premium living space</Text>
+                            <Text style={[styles.tagline, { color: theme === 'dark' ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.8)' }]}>A premium living space</Text>
                         </View>
                     </View>
 
@@ -264,7 +264,7 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
                             onPress={toggleTheme}
                             style={styles.headerIconBtn}
                         >
-                            <Ionicons name={theme === 'dark' ? 'sunny' : 'moon'} size={19} color="#fff" />
+                            <Ionicons name={theme === 'dark' ? 'sunny' : 'moon'} size={19} color={themeColors.textInverse} />
                         </TouchableOpacity>
 
                         <TouchableOpacity onPress={onProfile}>
@@ -283,8 +283,8 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
                                 )
                             ) : (
                                 <View style={styles.loginBtn}>
-                                    <Ionicons name="person" size={14} color="#fff" />
-                                    <Text style={styles.loginBtnText}>Sign In</Text>
+                                    <Ionicons name="person" size={14} color={themeColors.textInverse} />
+                                    <Text style={[styles.loginBtnText, { color: themeColors.textInverse }]}>Sign In</Text>
                                 </View>
                             )}
                         </TouchableOpacity>
@@ -430,7 +430,7 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
                 onPress={() => setViewMode(v => v === 'list' ? 'map' : 'list')}
                 activeOpacity={0.8}
             >
-                <Text style={styles.viewToggleText}>
+                <Text style={[styles.viewToggleText, { color: themeColors.background }]}>
                     {viewMode === 'list' ? 'Map' : 'List'}
                 </Text>
                 <Ionicons 
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
         ...shadows.sm,
     },
     appName: { fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
-    appNamePrimary: { color: '#fff', fontWeight: '800' },
+    appNamePrimary: { color: '#fff', fontWeight: '800' }, // Kept white intentionally if header is dark/sky blue, but let's change if needed. Wait, in both modes the header is primary. Primary is Navy Blue in light mode (text should be white), Sky Blue in dark mode (text should be dark).
     appNameSecondary: { color: '#2DD4BF', fontWeight: '700' },
     tagline: { color: 'rgba(255,255,255,0.8)', fontSize: 10, marginTop: 0, fontWeight: '600', letterSpacing: 0.5 },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

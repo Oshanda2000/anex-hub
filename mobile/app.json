@@ -57,7 +57,13 @@
           ]
         }
       ],
-      "@stripe/stripe-react-native"
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.anexhub.app",
+          "enableGooglePay": true
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"

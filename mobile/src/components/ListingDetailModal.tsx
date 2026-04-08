@@ -22,6 +22,7 @@ import { BodimListing, PROPERTY_TYPE_LABELS } from '../types';
 import { incrementListingViews } from '../services/listings.service';
 import { useRewardedAd } from '../hooks/useRewardedAd';
 import { useStripe } from '@stripe/stripe-react-native';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
 const { width } = Dimensions.get('window');
 
@@ -467,6 +468,32 @@ export function ListingDetailModal({
                                 </View>
                             )}
 
+                            {/* Map Location Preview */}
+                            {listing.coordinates && (
+                                <>
+                                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Exact Location</Text>
+                                    <View style={styles.mapPreviewContainer}>
+                                        <MapView
+                                            style={styles.mapPreview}
+                                            provider={PROVIDER_GOOGLE}
+                                            scrollEnabled={false}
+                                            zoomEnabled={false}
+                                            pitchEnabled={false}
+                                            rotateEnabled={false}
+                                            initialRegion={{
+                                                latitude: listing.coordinates.latitude,
+                                                longitude: listing.coordinates.longitude,
+                                                latitudeDelta: 0.01,
+                                                longitudeDelta: 0.01,
+                                            }}
+                                        >
+                                            <Marker coordinate={listing.coordinates} />
+                                        </MapView>
+                                    </View>
+                                </>
+                            )}
+
                             {/* ── Contact Reveal Section ─────────────────────── */}
                             <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
@@ -599,12 +626,21 @@ const styles = StyleSheet.create({
     dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
     dotActive: { backgroundColor: '#fff', width: 18, borderRadius: 3 },
     imageBadge: {
-        position: 'absolute', top: spacing.lg, right: spacing.md,
-        marginTop: 44,
+        position: 'absolute', bottom: spacing.md, right: spacing.md,
         flexDirection: 'row', alignItems: 'center', gap: 4,
-        borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4,
+        paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12,
     },
-    imageBadgeText: { color: '#fff', fontSize: 11 },
+    imageBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+    mapPreviewContainer: {
+        height: 150,
+        borderRadius: borderRadius.lg,
+        overflow: 'hidden',
+        marginTop: spacing.sm,
+    },
+    mapPreview: {
+        flex: 1,
+        width: '100%',
+    },
     content: {
         padding: spacing.lg,
         borderTopLeftRadius: borderRadius.xxl,
