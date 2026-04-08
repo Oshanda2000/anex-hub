@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, TouchableOpacity, Text, StyleSheet, View } from 'react-native';
-import { colors, spacing, borderRadius, typography, shadows } from '../constants/theme';
+import { spacing, borderRadius, typography, shadows } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 
 interface CityFilterProps {
     cities: string[];
@@ -9,6 +10,8 @@ interface CityFilterProps {
 }
 
 export function CityFilter({ cities, selectedCity, onSelectCity }: CityFilterProps) {
+    const { colors } = useTheme();
+
     return (
         <View style={styles.container}>
             <ScrollView
@@ -19,14 +22,16 @@ export function CityFilter({ cities, selectedCity, onSelectCity }: CityFilterPro
                 <TouchableOpacity
                     style={[
                         styles.chip,
-                        selectedCity === '' && styles.chipActive
+                        { backgroundColor: colors.surface, borderColor: colors.border },
+                        selectedCity === '' && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }]
                     ]}
                     onPress={() => onSelectCity('')}
                     activeOpacity={0.7}
                 >
                     <Text style={[
                         styles.chipText,
-                        selectedCity === '' && styles.chipTextActive
+                        { color: colors.textSecondary },
+                        selectedCity === '' && { color: colors.surface, fontWeight: '600' }
                     ]}>All Places</Text>
                 </TouchableOpacity>
 
@@ -35,14 +40,16 @@ export function CityFilter({ cities, selectedCity, onSelectCity }: CityFilterPro
                         key={city}
                         style={[
                             styles.chip,
-                            selectedCity === city && styles.chipActive
+                            { backgroundColor: colors.surface, borderColor: colors.border },
+                            selectedCity === city && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }]
                         ]}
                         onPress={() => onSelectCity(city)}
                         activeOpacity={0.7}
                     >
                         <Text style={[
                             styles.chipText,
-                            selectedCity === city && styles.chipTextActive
+                            { color: colors.textSecondary },
+                            selectedCity === city && { color: colors.surface, fontWeight: '600' }
                         ]}>{city}</Text>
                     </TouchableOpacity>
                 ))}
@@ -64,23 +71,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.sm,
         borderRadius: borderRadius.full,
-        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: colors.border,
         ...shadows.sm,
     },
     chipActive: {
-        backgroundColor: colors.primary,
-        borderColor: colors.primary,
         ...shadows.md,
     },
     chipText: {
         ...typography.bodySmall,
-        color: colors.textSecondary,
         fontWeight: '500',
-    },
-    chipTextActive: {
-        color: colors.surface,
-        fontWeight: '600',
     },
 });

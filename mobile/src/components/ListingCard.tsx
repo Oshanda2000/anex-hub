@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     View,
     Text,
@@ -10,35 +10,40 @@ import {
     Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, typography, shadows } from '../constants/theme';
+import { colors as staticColors, spacing, borderRadius, typography, shadows } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { BodimListing, PROPERTY_TYPE_LABELS } from '../types';
-import { toggleSavedListing, isListingSaved } from '../utils/storage';
+import { toggleSavedListing, getSavedListingIds } from '../services/listings.service';
 
 interface ListingCardProps {
     listing: BodimListing;
     onPress?: () => void;
     onDelete?: (id: string) => void;
     compact?: boolean;
+    userId?: string; // Required for Firebase save/unsave
 }
 
 const { width: screenWidth } = Dimensions.get('window');
 
-export function ListingCard({ listing, onPress, onDelete, compact = false }: ListingCardProps) {
+export function ListingCard({ listing, onPress, onDelete, compact = false, userId }: ListingCardProps) {
     const { colors: themeColors } = useTheme();
     const [isSaved, setIsSaved] = useState(false);
 
     useEffect(() => {
         checkSavedStatus();
-    }, [listing.id]);
+    }, [listing.id, userId]);
 
     const checkSavedStatus = async () => {
-        const saved = await isListingSaved(listing.id);
-        setIsSaved(saved);
+        if (!userId) return;
+        try {
+            const ids = await getSavedListingIds(userId);
+            setIsSaved(ids.includes(listing.id));
+        } catch { /* ignore */ }
     };
 
     const handleSave = async () => {
-        const newStatus = await toggleSavedListing(listing.id);
+        if (!userId) return;
+        const newStatus = await toggleSavedListing(userId, listing.id, isSaved);
         setIsSaved(newStatus);
     };
 
@@ -58,6 +63,7 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
     };
 
     const formatPrice = (price: number): string => {
+        if (!price || price === 0) return 'Contact for Price';
         return `LKR ${price.toLocaleString()}`;
     };
 
@@ -67,7 +73,7 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
 
     const handleWhatsApp = () => {
         const phone = listing.contact.replace(/\D/g, '');
-        const message = `Hi, I'm interested in "${listing.title}" listed on BodimFinder.`;
+        const message = `Hi, I'm interested in "${listing.title}" listed on ANEX HUB.`;
         Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
     };
 
@@ -87,9 +93,9 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
     };
 
     const getGenderColor = () => {
-        if (listing.genderPreference === 'male') return colors.male;
-        if (listing.genderPreference === 'female') return colors.female;
-        return colors.primary;
+        if (listing.genderPreference === 'male') return staticColors.male;
+        if (listing.genderPreference === 'female') return staticColors.female;
+        return staticColors.primary;
     };
 
     const facilityIcons = [
@@ -105,6 +111,309 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
         f => listing.facilities[f.key as keyof typeof listing.facilities]
     );
 
+    // Create dynamic styles based on theme
+    const styles = useMemo(() => StyleSheet.create({
+        card: {
+            backgroundColor: themeColors.surface,
+            borderRadius: borderRadius.xl,
+            overflow: 'hidden',
+            marginBottom: spacing.lg,
+            ...shadows.md,
+        },
+        imageContainer: {
+            height: 200,
+            backgroundColor: themeColors.surfaceAlt,
+        },
+        image: {
+            width: '100%',
+            height: '100%',
+        },
+        placeholderImage: {
+            width: '100%',
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: themeColors.primaryLighter,
+        },
+        imageOverlay: {
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            padding: spacing.md,
+        },
+        topBadges: {
+            flexDirection: 'row',
+            gap: spacing.xs,
+        },
+        featuredBadge: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            backgroundColor: staticColors.featured,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            borderRadius: borderRadius.sm,
+        },
+        featuredText: {
+            ...typography.caption,
+            color: staticColors.surface,
+            fontWeight: '600',
+        },
+        verifiedBadge: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            backgroundColor: staticColors.verified,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            borderRadius: borderRadius.sm,
+        },
+        verifiedText: {
+            ...typography.caption,
+            color: staticColors.surface,
+            fontWeight: '600',
+        },
+        saveButton: {
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: 'rgba(0,0,0,0.3)',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        typeBadge: {
+            position: 'absolute',
+            bottom: spacing.md,
+            left: spacing.md,
+            backgroundColor: themeColors.surface,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            borderRadius: borderRadius.sm,
+            ...shadows.sm,
+        },
+        typeBadgeText: {
+            ...typography.caption,
+            color: themeColors.text,
+            fontWeight: '600',
+        },
+        content: {
+            padding: spacing.lg,
+        },
+        header: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: spacing.sm,
+        },
+        headerLeft: {
+            flexDirection: 'row',
+            alignItems: 'baseline',
+        },
+        price: {
+            ...typography.price,
+            color: themeColors.primary,
+        },
+        paymentDuration: {
+            ...typography.bodySmall,
+            color: themeColors.textSecondary,
+            marginLeft: spacing.xs,
+        },
+        deleteButton: {
+            padding: spacing.sm,
+            marginRight: -spacing.sm,
+        },
+        title: {
+            ...typography.h4,
+            color: themeColors.text,
+            marginBottom: spacing.xs,
+        },
+        locationRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            marginBottom: spacing.md,
+        },
+        location: {
+            ...typography.bodySmall,
+            color: themeColors.textSecondary,
+            flex: 1,
+        },
+        quickInfo: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: themeColors.surfaceAlt,
+            padding: spacing.md,
+            borderRadius: borderRadius.lg,
+            marginBottom: spacing.md,
+        },
+        infoItem: {
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.xs,
+        },
+        infoText: {
+            ...typography.bodySmall,
+            fontWeight: '500',
+            color: themeColors.textSecondary,
+            textTransform: 'capitalize',
+        },
+        infoDivider: {
+            width: 1,
+            height: 20,
+            backgroundColor: themeColors.border,
+        },
+        facilitiesRow: {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: spacing.sm,
+            marginBottom: spacing.md,
+        },
+        facilityChip: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            backgroundColor: themeColors.primaryLighter,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            borderRadius: borderRadius.full,
+        },
+        facilityText: {
+            ...typography.caption,
+            color: themeColors.primary,
+            fontWeight: '500',
+        },
+        moreFacilities: {
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            backgroundColor: themeColors.surfaceAlt,
+            borderRadius: borderRadius.full,
+        },
+        moreText: {
+            ...typography.caption,
+            color: themeColors.textSecondary,
+            fontWeight: '600',
+        },
+        footer: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingTop: spacing.md,
+            borderTopWidth: 1,
+            borderTopColor: themeColors.borderLight,
+        },
+        footerLeft: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+        },
+        timeText: {
+            ...typography.caption,
+            color: themeColors.textMuted,
+        },
+        dotSeparator: {
+            color: themeColors.textMuted,
+            marginHorizontal: spacing.xs,
+        },
+        viewsText: {
+            ...typography.caption,
+            color: themeColors.textMuted,
+        },
+        contactButtons: {
+            flexDirection: 'row',
+            gap: spacing.sm,
+        },
+        whatsappButton: {
+            width: 40,
+            height: 40,
+            borderRadius: borderRadius.md,
+            backgroundColor: themeColors.surfaceAlt,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        callButton: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            backgroundColor: themeColors.primary,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.sm,
+            borderRadius: borderRadius.md,
+        },
+        callButtonText: {
+            ...typography.bodySmall,
+            color: themeColors.surface,
+            fontWeight: '600',
+        },
+        // Compact styles
+        compactCard: {
+            width: (screenWidth - spacing.lg * 3) / 2,
+            backgroundColor: themeColors.surface,
+            borderRadius: borderRadius.lg,
+            overflow: 'hidden',
+            marginBottom: spacing.md,
+            ...shadows.sm,
+        },
+        compactImageContainer: {
+            height: 100,
+            backgroundColor: themeColors.surfaceAlt,
+        },
+        compactImage: {
+            width: '100%',
+            height: '100%',
+        },
+        compactPlaceholder: {
+            width: '100%',
+            height: '100%',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: themeColors.primaryLighter,
+        },
+        featuredBadgeSmall: {
+            position: 'absolute',
+            top: spacing.sm,
+            left: spacing.sm,
+            backgroundColor: staticColors.featured,
+            padding: spacing.xs,
+            borderRadius: borderRadius.full,
+        },
+        compactContent: {
+            padding: spacing.sm,
+        },
+        compactPrice: {
+            ...typography.bodyMedium,
+            color: themeColors.primary,
+            fontWeight: '700',
+        },
+        compactLocation: {
+            ...typography.caption,
+            color: themeColors.textSecondary,
+            marginTop: spacing.xxs,
+        },
+        rentedOverlay: {
+            position: 'absolute',
+            top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        rentedText: {
+            color: '#fff',
+            fontSize: 22,
+            fontWeight: '900',
+            letterSpacing: 4,
+            borderWidth: 3,
+            borderColor: '#fff',
+            paddingHorizontal: 16,
+            paddingVertical: 6,
+            borderRadius: 4,
+        },
+    }), [themeColors]);
+
     if (compact) {
         return (
             <TouchableOpacity
@@ -117,12 +426,12 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
                         <Image source={{ uri: listing.images[0] }} style={styles.compactImage} />
                     ) : (
                         <View style={styles.compactPlaceholder}>
-                            <Ionicons name="home" size={32} color={colors.primaryLight} />
+                            <Ionicons name="home" size={32} color={themeColors.primaryLight} />
                         </View>
                     )}
                     {listing.isFeatured && (
                         <View style={styles.featuredBadgeSmall}>
-                            <Ionicons name="star" size={10} color={colors.surface} />
+                            <Ionicons name="star" size={10} color={staticColors.surface} />
                         </View>
                     )}
                 </View>
@@ -136,16 +445,16 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
 
     return (
         <TouchableOpacity
-            style={[styles.card, { backgroundColor: themeColors.surface }]}
+            style={styles.card}
             onPress={onPress}
             activeOpacity={0.95}
         >
             {/* Image Section */}
-            <View style={[styles.imageContainer, { backgroundColor: themeColors.surfaceAlt }]}>
+            <View style={styles.imageContainer}>
                 {listing.images?.length > 0 ? (
                     <Image source={{ uri: listing.images[0] }} style={styles.image} resizeMode="cover" />
                 ) : (
-                    <View style={[styles.placeholderImage, { backgroundColor: themeColors.primaryLighter }]}>
+                    <View style={styles.placeholderImage}>
                         <Ionicons name="home" size={56} color={themeColors.primary} />
                     </View>
                 )}
@@ -156,13 +465,13 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
                     <View style={styles.topBadges}>
                         {listing.isFeatured && (
                             <View style={styles.featuredBadge}>
-                                <Ionicons name="star" size={12} color={colors.surface} />
+                                <Ionicons name="star" size={12} color={staticColors.surface} />
                                 <Text style={styles.featuredText}>Featured</Text>
                             </View>
                         )}
                         {listing.isVerified && (
                             <View style={styles.verifiedBadge}>
-                                <Ionicons name="shield-checkmark" size={12} color={colors.surface} />
+                                <Ionicons name="shield-checkmark" size={12} color={staticColors.surface} />
                                 <Text style={styles.verifiedText}>Verified</Text>
                             </View>
                         )}
@@ -177,17 +486,24 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
                         <Ionicons
                             name={isSaved ? 'heart' : 'heart-outline'}
                             size={24}
-                            color={isSaved ? colors.secondary : colors.surface}
+                            color={isSaved ? '#ef4444' : staticColors.surface}
                         />
                     </TouchableOpacity>
                 </View>
 
                 {/* Property Type Badge */}
-                <View style={[styles.typeBadge, { backgroundColor: themeColors.surface }]}>
-                    <Text style={[styles.typeBadgeText, { color: themeColors.text }]}>
+                <View style={styles.typeBadge}>
+                    <Text style={styles.typeBadgeText}>
                         {PROPERTY_TYPE_LABELS[listing.propertyType]}
                     </Text>
                 </View>
+
+                {/* Rented Overlay */}
+                {listing.availability === 'rented' && (
+                    <View style={styles.rentedOverlay}>
+                        <Text style={styles.rentedText}>RENTED</Text>
+                    </View>
+                )}
             </View>
 
             {/* Content */}
@@ -195,319 +511,35 @@ export function ListingCard({ listing, onPress, onDelete, compact = false }: Lis
                 {/* Header */}
                 <View style={styles.header}>
                     <View style={styles.headerLeft}>
-                        <Text style={[styles.price, { color: themeColors.primary }]}>{formatPrice(listing.price)}</Text>
-                        <Text style={[styles.paymentDuration, { color: themeColors.textSecondary }]}>/ {listing.paymentDuration}</Text>
+                        <Text style={[styles.price, listing.price === 0 && { color: '#f59e0b', fontSize: 14 }]}>
+                            {formatPrice(listing.price)}
+                        </Text>
+                        {listing.price > 0 && <Text style={styles.paymentDuration}>/ {listing.paymentDuration}</Text>}
                     </View>
                     {onDelete && (
                         <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
-                            <Ionicons name="trash-outline" size={20} color={colors.error} />
+                            <Ionicons name="trash-outline" size={20} color={staticColors.error} />
                         </TouchableOpacity>
                     )}
                 </View>
 
                 {/* Title & Location */}
-                <Text style={[styles.title, { color: themeColors.text }]} numberOfLines={2}>{listing.title}</Text>
+                <Text style={styles.title} numberOfLines={2}>{listing.title}</Text>
                 <View style={styles.locationRow}>
                     <Ionicons name="location" size={14} color={themeColors.textMuted} />
-                    <Text style={[styles.location, { color: themeColors.textSecondary }]} numberOfLines={1}>
+                    <Text style={styles.location} numberOfLines={1}>
                         {listing.location}, {listing.city}
                     </Text>
                 </View>
 
                 {/* Quick Info */}
-                <View style={[styles.quickInfo, { backgroundColor: themeColors.surfaceAlt }]}>
+                <View style={styles.quickInfo}>
                     <View style={styles.infoItem}>
                         <Ionicons name="bed" size={16} color={themeColors.textSecondary} />
-                        <Text style={[styles.infoText, { color: themeColors.textSecondary }]}>{listing.details.bedrooms} Bed</Text>
+                        <Text style={styles.infoText}>{listing.details.bedrooms} Bed</Text>
                     </View>
-                    {/* ... other items (simplified for brevity of prompt) ... */}
                 </View>
-                {/* ... truncated for length, assuming rest works similarly or via static styles for now ... */}
             </View>
         </TouchableOpacity>
     );
 }
-
-const styles = StyleSheet.create({
-    card: {
-        backgroundColor: colors.surface,
-        borderRadius: borderRadius.xl,
-        overflow: 'hidden',
-        marginBottom: spacing.lg,
-        ...shadows.md,
-    },
-    imageContainer: {
-        height: 200,
-        backgroundColor: colors.surfaceAlt,
-    },
-    image: {
-        width: '100%',
-        height: '100%',
-    },
-    placeholderImage: {
-        width: '100%',
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.primaryLighter,
-    },
-    imageOverlay: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        padding: spacing.md,
-    },
-    topBadges: {
-        flexDirection: 'row',
-        gap: spacing.xs,
-    },
-    featuredBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: colors.featured,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: borderRadius.sm,
-    },
-    featuredText: {
-        ...typography.caption,
-        color: colors.surface,
-        fontWeight: '600',
-    },
-    verifiedBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: colors.verified,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: borderRadius.sm,
-    },
-    verifiedText: {
-        ...typography.caption,
-        color: colors.surface,
-        fontWeight: '600',
-    },
-    saveButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: 'rgba(0,0,0,0.3)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    typeBadge: {
-        position: 'absolute',
-        bottom: spacing.md,
-        left: spacing.md,
-        backgroundColor: colors.surface,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: borderRadius.sm,
-        ...shadows.sm,
-    },
-    typeBadgeText: {
-        ...typography.caption,
-        color: colors.text,
-        fontWeight: '600',
-    },
-    content: {
-        padding: spacing.lg,
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: spacing.sm,
-    },
-    headerLeft: {
-        flexDirection: 'row',
-        alignItems: 'baseline',
-    },
-    price: {
-        ...typography.price,
-        color: colors.primary,
-    },
-    paymentDuration: {
-        ...typography.bodySmall,
-        color: colors.textSecondary,
-        marginLeft: spacing.xs,
-    },
-    deleteButton: {
-        padding: spacing.sm,
-        marginRight: -spacing.sm,
-    },
-    title: {
-        ...typography.h4,
-        color: colors.text,
-        marginBottom: spacing.xs,
-    },
-    locationRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        marginBottom: spacing.md,
-    },
-    location: {
-        ...typography.bodySmall,
-        color: colors.textSecondary,
-        flex: 1,
-    },
-    quickInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors.surfaceAlt,
-        padding: spacing.md,
-        borderRadius: borderRadius.lg,
-        marginBottom: spacing.md,
-    },
-    infoItem: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.xs,
-    },
-    infoText: {
-        ...typography.bodySmall,
-        fontWeight: '500',
-        color: colors.textSecondary,
-        textTransform: 'capitalize',
-    },
-    infoDivider: {
-        width: 1,
-        height: 20,
-        backgroundColor: colors.border,
-    },
-    facilitiesRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: spacing.sm,
-        marginBottom: spacing.md,
-    },
-    facilityChip: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: colors.primaryLighter,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: borderRadius.full,
-    },
-    facilityText: {
-        ...typography.caption,
-        color: colors.primary,
-        fontWeight: '500',
-    },
-    moreFacilities: {
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: borderRadius.full,
-    },
-    moreText: {
-        ...typography.caption,
-        color: colors.textSecondary,
-        fontWeight: '600',
-    },
-    footer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingTop: spacing.md,
-        borderTopWidth: 1,
-        borderTopColor: colors.borderLight,
-    },
-    footerLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-    },
-    timeText: {
-        ...typography.caption,
-        color: colors.textMuted,
-    },
-    dotSeparator: {
-        color: colors.textMuted,
-        marginHorizontal: spacing.xs,
-    },
-    viewsText: {
-        ...typography.caption,
-        color: colors.textMuted,
-    },
-    contactButtons: {
-        flexDirection: 'row',
-        gap: spacing.sm,
-    },
-    whatsappButton: {
-        width: 40,
-        height: 40,
-        borderRadius: borderRadius.md,
-        backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    callButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: colors.primary,
-        paddingHorizontal: spacing.lg,
-        paddingVertical: spacing.sm,
-        borderRadius: borderRadius.md,
-    },
-    callButtonText: {
-        ...typography.bodySmall,
-        color: colors.surface,
-        fontWeight: '600',
-    },
-    // Compact styles
-    compactCard: {
-        width: (screenWidth - spacing.lg * 3) / 2,
-        backgroundColor: colors.surface,
-        borderRadius: borderRadius.lg,
-        overflow: 'hidden',
-        marginBottom: spacing.md,
-        ...shadows.sm,
-    },
-    compactImageContainer: {
-        height: 100,
-        backgroundColor: colors.surfaceAlt,
-    },
-    compactImage: {
-        width: '100%',
-        height: '100%',
-    },
-    compactPlaceholder: {
-        width: '100%',
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.primaryLighter,
-    },
-    featuredBadgeSmall: {
-        position: 'absolute',
-        top: spacing.sm,
-        left: spacing.sm,
-        backgroundColor: colors.featured,
-        padding: spacing.xs,
-        borderRadius: borderRadius.full,
-    },
-    compactContent: {
-        padding: spacing.sm,
-    },
-    compactPrice: {
-        ...typography.bodyMedium,
-        color: colors.primary,
-        fontWeight: '700',
-    },
-    compactLocation: {
-        ...typography.caption,
-        color: colors.textSecondary,
-        marginTop: spacing.xxs,
-    },
-});

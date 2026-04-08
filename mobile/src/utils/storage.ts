@@ -198,6 +198,7 @@ export const loadSampleData = async (): Promise<void> => {
             },
             isFeatured: true,
             isVerified: true,
+            userId: 'sample_user',
         },
         {
             title: 'Modern Annex for Rent in Nugegoda',
@@ -231,6 +232,7 @@ export const loadSampleData = async (): Promise<void> => {
             },
             isFeatured: false,
             isVerified: true,
+            userId: 'sample_user',
         },
         {
             title: 'Budget Room in Moratuwa',
@@ -259,6 +261,7 @@ export const loadSampleData = async (): Promise<void> => {
             },
             isFeatured: false,
             isVerified: false,
+            userId: 'sample_user',
         },
     ];
 

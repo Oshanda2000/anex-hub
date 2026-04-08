@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StatusBar, Alert, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
+import {
+  View, Text, StatusBar, Alert, ActivityIndicator,
+  TouchableOpacity, StyleSheet, BackHandler,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -8,51 +11,64 @@ import { SplashScreen } from './src/screens/SplashScreen';
 import { PostForm } from './src/components/PostForm';
 import { AuthModal } from './src/components/AuthModal';
 import { ProfileModal } from './src/components/ProfileModal';
+import { AdBanner } from './src/components/AdBanner';
 
-import { getUser, clearUser, saveUser } from './src/utils/storage';
+import { getUser, clearUser } from './src/utils/storage';
 import { User } from './src/types';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { colors, spacing, shadows, borderRadius, typography } from './src/constants/theme';
+import { subscribeToAuthState, logoutUser } from './src/services/auth.service';
+
+type Tab = 'home' | 'saved' | 'profile';
 
 function AppContent() {
   const { theme, colors: themeColors } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
-  const [activeTab, setActiveTab] = useState<'home' | 'saved'>('home');
+  const [activeTab, setActiveTab] = useState<Tab>('home');
 
   // Modals
   const [showPostForm, setShowPostForm] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [editingListing, setEditingListing] = useState<import('./src/types').BodimListing | null>(null);
 
+  // ── Hardware back button ─────────────────────────────────────
   useEffect(() => {
-    const load = async () => {
-      try {
-        // Simulate minimum splash time
-        const splashTimer = new Promise(resolve => setTimeout(resolve, 3000));
-        const userDataPromise = getUser();
-
-        const [_, userData] = await Promise.all([splashTimer, userDataPromise]);
-        setUser(userData);
-      } catch (error) {
-        console.error('Failed to load user', error);
-      } finally {
-        setIsLoading(false);
-        setShowSplash(false);
-      }
+    const backAction = () => {
+      if (showPostForm) { setShowPostForm(false); return true; }
+      if (showProfileModal) { setShowProfileModal(false); return true; }
+      if (showAuthModal) { setShowAuthModal(false); return true; }
+      if (activeTab !== 'home') { setActiveTab('home'); return true; }
+      return false;
     };
-    load();
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
+    return () => backHandler.remove();
+  }, [showPostForm, showProfileModal, showAuthModal, activeTab]);
+
+  // ── Firebase auth state listener ─────────────────────────────
+  useEffect(() => {
+    const splashTimer = setTimeout(() => {
+      setIsLoading(false);
+      setShowSplash(false);
+    }, 3500);
+
+    const unsubscribe = subscribeToAuthState((firebaseUser) => {
+      setUser(firebaseUser);
+    });
+
+    return () => { clearTimeout(splashTimer); unsubscribe(); };
   }, []);
 
-  const handleAuthSuccess = async (authUser: User) => {
+  // ── Event Handlers ───────────────────────────────────────────
+  const handleAuthSuccess = (authUser: User) => {
     setUser(authUser);
-    await saveUser(authUser);
     setShowAuthModal(false);
   };
 
   const handleLogout = async () => {
-    await clearUser();
+    await logoutUser();
     setUser(null);
     setShowProfileModal(false);
   };
@@ -64,7 +80,7 @@ function AppContent() {
         'You need to be signed in to post a listing.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign In', onPress: () => setShowAuthModal(true) }
+          { text: 'Sign In', onPress: () => setShowAuthModal(true) },
         ]
       );
       return;
@@ -72,26 +88,30 @@ function AppContent() {
     setShowPostForm(true);
   };
 
-  const handleUpdateProfile = async (name: string, phone: string) => {
+  const handleEditListing = (listing: import('./src/types').BodimListing) => {
+    setEditingListing(listing);
+    setShowPostForm(true);
+  };
+
+  const handleUpdateProfile = async (name: string, phone: string, photoUrl?: string) => {
     if (!user) return;
-    const updatedUser = { ...user, name, phone };
-    setUser(updatedUser);
-    await saveUser(updatedUser);
-    Alert.alert('Success', 'Profile updated successfully');
+    const { updateUserProfile } = await import('./src/services/auth.service');
+    await updateUserProfile(user.id, name, phone, photoUrl);
+    setUser({ ...user, name, phone, ...(photoUrl !== undefined ? { photoUrl } : {}) });
     setShowProfileModal(false);
   };
 
   const handleProfilePress = () => {
-    if (user) {
-      setShowProfileModal(true);
-    } else {
-      setShowAuthModal(true);
-    }
+    if (user) { setShowProfileModal(true); }
+    else      { setShowAuthModal(true); }
   };
 
-  if (showSplash) {
-    return <SplashScreen />;
-  }
+  const handleTabPress = (tab: Tab) => {
+    if (tab === 'profile') { handleProfilePress(); return; }
+    setActiveTab(tab);
+  };
+
+  if (showSplash) return <SplashScreen />;
 
   if (isLoading) {
     return (
@@ -104,70 +124,101 @@ function AppContent() {
   return (
     <View style={[styles.container, { backgroundColor: themeColors.background }]}>
       <StatusBar
-        barStyle={theme === 'dark' ? "light-content" : "dark-content"}
+        barStyle={theme === 'dark' ? 'light-content' : 'dark-content'}
         backgroundColor={themeColors.background}
       />
 
+      {/* Screen Content */}
       <View style={styles.content}>
-        {activeTab === 'home' ? (
+        {activeTab === 'home' && (
           <HomeScreen
             onPostListing={handlePostListing}
             onProfile={handleProfilePress}
+            onEditListing={handleEditListing}
+            onRequestSignIn={() => setShowAuthModal(true)}
             user={user}
           />
-        ) : (
-          <FavoritesScreen />
+        )}
+        {activeTab === 'saved' && (
+          <FavoritesScreen user={user} />
         )}
       </View>
 
-      {/* Bottom Tab Bar */}
+      {/* ── Bottom Navigation ───────────────────────────────── */}
       <View style={[styles.bottomTab, { backgroundColor: themeColors.surface, borderTopColor: themeColors.borderLight }]}>
-        {/* Home Tab */}
-        <TouchableOpacity
-          style={styles.tabItem}
-          onPress={() => setActiveTab('home')}
-        >
+
+        {/* Home */}
+        <TouchableOpacity style={styles.tabItem} onPress={() => handleTabPress('home')}>
           <Ionicons
             name={activeTab === 'home' ? 'home' : 'home-outline'}
             size={24}
-            color={activeTab === 'home' ? themeColors.primary : themeColors.textSecondary}
+            color={activeTab === 'home' ? themeColors.secondary : themeColors.textMuted}
           />
-          <Text style={[styles.tabLabel, { color: activeTab === 'home' ? themeColors.primary : themeColors.textSecondary }]}>Explore</Text>
+          <Text style={[styles.tabLabel, activeTab === 'home' && { color: themeColors.secondary, fontWeight: '700' }]}>
+            Explore
+          </Text>
         </TouchableOpacity>
 
-        {/* Center Post Button */}
-        <TouchableOpacity
-          style={styles.tabCenter}
-          onPress={handlePostListing}
-          activeOpacity={0.8}
-        >
-          <View style={[styles.tabCenterBtn, { backgroundColor: themeColors.secondary }]}>
-            <Ionicons name="add" size={32} color="#fff" />
-          </View>
-        </TouchableOpacity>
-
-        {/* Saved Tab */}
-        <TouchableOpacity
-          style={styles.tabItem}
-          onPress={() => setActiveTab('saved')}
-        >
+        {/* Saved */}
+        <TouchableOpacity style={styles.tabItem} onPress={() => handleTabPress('saved')}>
           <Ionicons
             name={activeTab === 'saved' ? 'heart' : 'heart-outline'}
             size={24}
-            color={activeTab === 'saved' ? themeColors.primary : themeColors.textSecondary}
+            color={activeTab === 'saved' ? themeColors.secondary : themeColors.textMuted}
           />
-          <Text style={[styles.tabLabel, { color: activeTab === 'saved' ? themeColors.primary : themeColors.textSecondary }]}>Saved</Text>
+          <Text style={[styles.tabLabel, activeTab === 'saved' && { color: themeColors.secondary, fontWeight: '700' }]}>
+            Saved
+          </Text>
+        </TouchableOpacity>
+
+        {/* Post (Center) */}
+        <TouchableOpacity style={styles.tabCenter} onPress={handlePostListing} activeOpacity={0.8}>
+          <View style={[styles.tabCenterBtn, { backgroundColor: themeColors.secondary }]}>
+            <Ionicons name="add" size={30} color="#fff" />
+          </View>
+        </TouchableOpacity>
+
+        {/* Notifications placeholder */}
+        <TouchableOpacity style={styles.tabItem} onPress={() => !user && setShowAuthModal(true)}>
+          <Ionicons
+            name="notifications-outline"
+            size={24}
+            color={themeColors.textMuted}
+          />
+          <Text style={[styles.tabLabel]}>Alerts</Text>
+        </TouchableOpacity>
+
+        {/* Profile */}
+        <TouchableOpacity style={styles.tabItem} onPress={() => handleTabPress('profile')}>
+          <Ionicons
+            name={user ? 'person' : 'person-outline'}
+            size={24}
+            color={activeTab === 'profile' ? themeColors.secondary : themeColors.textMuted}
+          />
+          <Text style={[styles.tabLabel, activeTab === 'profile' && { color: themeColors.secondary, fontWeight: '700' }]}>
+            {user ? 'Profile' : 'Sign In'}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Modals */}
+      {/* ── Banner Ad (Home only) ───────────────────────────── */}
+      {activeTab === 'home' && <AdBanner />}
+
+      {/* ── Modals ─────────────────────────────────────────── */}
       <PostForm
         visible={showPostForm}
-        onClose={() => setShowPostForm(false)}
+        onClose={() => { setShowPostForm(false); setEditingListing(null); }}
         onSuccess={() => {
-          Alert.alert('Success', 'Your listing has been posted!');
+          Alert.alert(
+            editingListing ? '✅ Listing Updated' : '🎉 Listing Posted',
+            editingListing
+              ? 'Your listing has been updated successfully!'
+              : 'Your listing is now live!'
+          );
+          setEditingListing(null);
         }}
         userId={user?.id || ''}
+        editListing={editingListing}
       />
 
       <AuthModal
@@ -196,16 +247,10 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  content:   { flex: 1 },
   loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    flex: 1, justifyContent: 'center', alignItems: 'center',
     backgroundColor: colors.background,
   },
   bottomTab: {
@@ -213,42 +258,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
-    height: 65,
-    paddingBottom: 5,
+    height: 62,
+    paddingBottom: 4,
     alignItems: 'center',
     ...shadows.lg,
   },
   tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '100%',
+    flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%',
   },
   tabLabel: {
     ...typography.caption,
     fontSize: 10,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     marginTop: 2,
   },
-  tabLabelActive: {
-    color: colors.primary,
-    fontWeight: 'bold',
-  },
   tabCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 30, // Lift up
+    flex: 1, alignItems: 'center', justifyContent: 'center',
+    marginBottom: 28,
     zIndex: 10,
   },
   tabCenterBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 54, height: 54, borderRadius: 27,
     backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.lg,
-    elevation: 5,
+    alignItems: 'center', justifyContent: 'center',
+    ...shadows.lg, elevation: 6,
   },
 });

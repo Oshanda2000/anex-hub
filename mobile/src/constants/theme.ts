@@ -55,15 +55,15 @@ export const lightColors = {
 };
 
 export const darkColors = {
-    // Primary
-    primary: '#0B1C2D', // Keep brand
-    primaryLight: '#0EA5E9',
-    primaryLighter: '#1E293B',
+    // Primary - Updated for Dark Mode Visibility
+    primary: '#38BDF8', // Changed to Sky Blue to be visible on dark background
+    primaryLight: '#7DD3FC', // sky-300
+    primaryLighter: '#020617', // darker background for contrast
 
     // Secondary
-    secondary: '#2DD4BF',
-    secondaryDark: '#14B8A6',
-    secondaryLight: '#134E4A',
+    secondary: '#2DD4BF', // teal-400
+    secondaryDark: '#14B8A6', // teal-600
+    secondaryLight: '#134E4A', // teal-900
 
     // Background & Surface
     background: '#0F172A', // slate-900
@@ -73,10 +73,10 @@ export const darkColors = {
 
     // Text
     text: '#F8FAFC', // slate-50
-    textSecondary: '#CBD5E1', // slate-300
+    textSecondary: '#E2E8F0', // slate-200 (Lighter for readability)
     textMuted: '#94A3B8', // slate-400
-    textLight: '#475569', // slate-600
-    textInverse: '#FFFFFF',
+    textLight: '#CBD5E1', // slate-300
+    textInverse: '#0F172A', // Dark text for light buttons
 
     // Borders
     border: '#334155', // slate-700

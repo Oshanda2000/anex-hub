@@ -36,9 +36,9 @@ export interface BodimListing {
     location: string;
     city: string;
     contact: string;
-    contactName?: string;
+    contactName?: string | null;
     description: string;
-    additionalInfo?: string;
+    additionalInfo?: string | null;
     images: string[]; // Multiple images support
     postedAt: string;
 
@@ -55,7 +55,7 @@ export interface BodimListing {
     deposit?: number;
     waterBill?: 'included' | 'separate';
     electricityBill?: 'included' | 'separate';
-    availableFrom?: string; // ISO Date
+    availableFrom?: string | null; // ISO Date
     studentOnly?: boolean;
 
     // Additional metadata
@@ -64,6 +64,12 @@ export interface BodimListing {
     isVerified?: boolean;
     userId: string;
     updatedAt?: string;
+    
+    // Geographical Data
+    coordinates?: {
+        latitude: number;
+        longitude: number;
+    };
 }
 
 export interface FilterState {
@@ -84,9 +90,11 @@ export interface User {
     email: string;
     phone: string;
     avatar?: string;
+    photoUrl?: string | null;  // Cloudinary avatar URL
     savedListings: string[];
     myListings: string[];
     createdAt: string;
+    password?: string; // Stored locally for offline auth
 }
 
 // Popular cities in Sri Lanka
