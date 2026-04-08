@@ -21,6 +21,7 @@ import { useTheme } from '../context/ThemeContext';
 import { BodimListing, PROPERTY_TYPE_LABELS } from '../types';
 import { incrementListingViews } from '../services/listings.service';
 import { useRewardedAd } from '../hooks/useRewardedAd';
+import { useStripe } from '@stripe/stripe-react-native';
 
 const { width } = Dimensions.get('window');
 
@@ -90,6 +91,7 @@ export function ListingDetailModal({
     const [revealLoading, setRevealLoading] = useState(false);
 
     const { showRewardedAd, isLoading: adLoading } = useRewardedAd();
+    const { initPaymentSheet, presentPaymentSheet } = useStripe();
 
     // Reset reveal state when a different listing opens
     useEffect(() => {
@@ -143,6 +145,33 @@ export function ListingDetailModal({
             setContactRevealed(true);
         });
         setRevealLoading(false);
+    };
+
+    const handleStripePayment = async () => {
+        setRevealLoading(true);
+        try {
+            // In a production app, fetch clientSecret from your backend
+            // const response = await fetch('YOUR_BACKEND/create-payment-intent', { method: 'POST' });
+            // const { clientSecret } = await response.json();
+            
+            Alert.alert(
+                "Stripe Checkout",
+                "Native Payment Gateway UI will appear here.\n(Simulating success for now, as backend clientSecret is needed)",
+                [
+                    { text: "Cancel", style: "cancel" },
+                    { 
+                        text: "Simulate Success", 
+                        onPress: () => {
+                            setContactRevealed(true);
+                        }
+                    }
+                ]
+            );
+        } catch (error) {
+            Alert.alert("Error", "Payment failed");
+        } finally {
+            setRevealLoading(false);
+        }
     };
 
     const onScroll = (event: any) => {
@@ -452,23 +481,36 @@ export function ListingDetailModal({
                                     <Text style={[styles.revealDesc, { color: colors.textSecondary }]}>
                                         Watch a short ad to reveal the owner's contact number for free.
                                     </Text>
-                                    <TouchableOpacity
-                                        style={[styles.revealBtn, { backgroundColor: '#F59E0B' }]}
-                                        onPress={handleRevealContact}
-                                        disabled={revealLoading || adLoading}
-                                        activeOpacity={0.85}
-                                    >
-                                        {revealLoading || adLoading ? (
-                                            <ActivityIndicator size="small" color="#fff" />
-                                        ) : (
-                                            <>
-                                                <Ionicons name="play-circle" size={18} color="#fff" />
-                                                <Text style={styles.revealBtnText}>
-                                                    Watch Ad to Reveal Number
-                                                </Text>
-                                            </>
-                                        )}
-                                    </TouchableOpacity>
+                                    
+                                    <View style={{ flexDirection: 'row', gap: spacing.md, width: '100%', marginTop: spacing.xs }}>
+                                        <TouchableOpacity
+                                            style={[styles.revealBtn, { backgroundColor: colors.primary, flex: 1, paddingHorizontal: 0 }]}
+                                            onPress={handleStripePayment}
+                                            disabled={revealLoading}
+                                            activeOpacity={0.85}
+                                        >
+                                            <Ionicons name="card" size={18} color="#fff" />
+                                            <Text style={styles.revealBtnText}>Pay Rs 50</Text>
+                                        </TouchableOpacity>
+                                        
+                                        <TouchableOpacity
+                                            style={[styles.revealBtn, { backgroundColor: '#F59E0B', flex: 1.5, paddingHorizontal: 0 }]}
+                                            onPress={handleRevealContact}
+                                            disabled={revealLoading || adLoading}
+                                            activeOpacity={0.85}
+                                        >
+                                            {revealLoading || adLoading ? (
+                                                <ActivityIndicator size="small" color="#fff" />
+                                            ) : (
+                                                <>
+                                                    <Ionicons name="play-circle" size={18} color="#fff" />
+                                                    <Text style={styles.revealBtnText}>
+                                                        Watch Ad (Free)
+                                                    </Text>
+                                                </>
+                                            )}
+                                        </TouchableOpacity>
+                                    </View>
                                 </View>
                             ) : (
                                 <View style={[styles.contactCard, { backgroundColor: colors.successLight || '#D1FAE5', borderColor: '#10B981' }]}>
@@ -633,12 +675,12 @@ const styles = StyleSheet.create({
     revealTitle: { ...typography.h4, textAlign: 'center' },
     revealDesc: { ...typography.bodySmall, textAlign: 'center', lineHeight: 18 },
     revealBtn: {
-        flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-        paddingHorizontal: spacing.xl, paddingVertical: spacing.md,
-        borderRadius: borderRadius.xl, marginTop: spacing.xs,
+        flexDirection: 'row', alignItems: 'center', gap: spacing.sm, justifyContent: 'center',
+        paddingVertical: spacing.md,
+        borderRadius: borderRadius.xl,
         ...shadows.md,
     },
-    revealBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+    revealBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
     // Revealed contact
     contactCard: {

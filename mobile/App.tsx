@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
 import { FavoritesScreen } from './src/screens/FavoritesScreen';
+import { AlertsScreen } from './src/screens/AlertsScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { PostForm } from './src/components/PostForm';
 import { AuthModal } from './src/components/AuthModal';
@@ -18,8 +19,9 @@ import { User } from './src/types';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { colors, spacing, shadows, borderRadius, typography } from './src/constants/theme';
 import { subscribeToAuthState, logoutUser } from './src/services/auth.service';
+import { StripeProvider } from '@stripe/stripe-react-native';
 
-type Tab = 'home' | 'saved' | 'profile';
+type Tab = 'home' | 'saved' | 'alerts' | 'profile';
 
 function AppContent() {
   const { theme, colors: themeColors } = useTheme();
@@ -142,6 +144,12 @@ function AppContent() {
         {activeTab === 'saved' && (
           <FavoritesScreen user={user} />
         )}
+        {activeTab === 'alerts' && (
+          <AlertsScreen 
+            user={user} 
+            onRequestSignIn={() => setShowAuthModal(true)} 
+          />
+        )}
       </View>
 
       {/* ── Bottom Navigation ───────────────────────────────── */}
@@ -178,14 +186,14 @@ function AppContent() {
           </View>
         </TouchableOpacity>
 
-        {/* Notifications placeholder */}
-        <TouchableOpacity style={styles.tabItem} onPress={() => !user && setShowAuthModal(true)}>
+        {/* Notifications */}
+        <TouchableOpacity style={styles.tabItem} onPress={() => handleTabPress('alerts')}>
           <Ionicons
-            name="notifications-outline"
+            name={activeTab === 'alerts' ? 'notifications' : 'notifications-outline'}
             size={24}
-            color={themeColors.textMuted}
+            color={activeTab === 'alerts' ? themeColors.secondary : themeColors.textMuted}
           />
-          <Text style={[styles.tabLabel]}>Alerts</Text>
+          <Text style={[styles.tabLabel, activeTab === 'alerts' && { color: themeColors.secondary, fontWeight: '700' }]}>Alerts</Text>
         </TouchableOpacity>
 
         {/* Profile */}
@@ -240,9 +248,11 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AppContent />
-    </ThemeProvider>
+    <StripeProvider publishableKey="pk_test_TYooMQauvdEDq54NiTphI7jx">
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
+    </StripeProvider>
   );
 }
 

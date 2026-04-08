@@ -73,6 +73,36 @@ export const subscribeToListings = (
     });
 };
 
+// ─── Server-Side Scalable Search Query ───────────────────────
+export const searchListings = async (
+    city?: string,
+    category?: string,
+    limitCount: number = 100
+): Promise<BodimListing[]> => {
+    let constraints: any[] = [];
+    
+    if (city) {
+        constraints.push(where('city', '==', city));
+    }
+    
+    if (category && category !== 'all') {
+        constraints.push(where('propertyType', '==', category));
+    }
+    
+    constraints.push(orderBy('postedAt', 'desc'));
+    constraints.push(limit(limitCount));
+    
+    try {
+        const q = query(collection(db, LISTINGS_COL), ...constraints);
+        const snap = await getDocs(q);
+        return snap.docs.map(d => toListing(d.id, d.data()));
+    } catch (error) {
+        console.error("Firestore search error (might need composite index):", error);
+        // Fallback or re-throw
+        throw error;
+    }
+};
+
 // ─── Get listings by user ────────────────────────────────────
 export const subscribeToUserListings = (
     uid: string,

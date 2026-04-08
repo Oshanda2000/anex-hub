@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { spacing, borderRadius, typography, shadows } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { createListing, updateListing } from '../utils/../services/listings.service';
@@ -57,6 +58,7 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
     const [city, setCity] = useState(editListing?.city ?? '');
     const [contactName, setContactName] = useState(editListing?.contactName ?? '');
     const [contact, setContact] = useState(editListing?.contact ?? '');
+    const [coordinates, setCoordinates] = useState<{latitude: number; longitude: number} | null>(editListing?.coordinates ?? null);
 
     // Property Info
     const [propertyType, setPropertyType] = useState<PropertyType>(editListing?.propertyType ?? 'boarding_room');
@@ -168,6 +170,7 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
             if (!city.trim()) newErrors.city = 'City is required';
             if (!contact.trim()) newErrors.contact = 'Contact number is required';
             else if (!isValidPhone(contact)) newErrors.contact = 'Enter a valid Sri Lankan number (e.g. 077 123 4567)';
+            if (!coordinates) newErrors.coordinates = 'Please pin the exact location on the map';
         }
 
         if (currentStep === 'price') {
@@ -247,6 +250,10 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
                 userId,
                 isFeatured: editListing?.isFeatured ?? false,
                 isVerified: editListing?.isVerified ?? false,
+                coordinates: coordinates ? {
+                    latitude: coordinates.latitude,
+                    longitude: coordinates.longitude
+                } : undefined,
             };
 
             if (isEditMode && editListing?.id) {
@@ -292,6 +299,7 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
         setFacilities(DEFAULT_FACILITIES);
         setOtherFacilities('');
         setImages([]);
+        setCoordinates(null);
         setErrors({});
     };
 
@@ -435,6 +443,30 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
                     numberOfLines={4}
                     textAlignVertical="top"
                 />
+            </View>
+
+            {/* Map Location Picker */}
+            <View style={[styles.fieldGroup, { zIndex: 9 }]}>
+                <Text style={styles.fieldLabel}>Pin Location on Map *</Text>
+                <Text style={styles.subLabel}>Tap on the map to set exact property coordinates</Text>
+                <View style={styles.mapContainer}>
+                    <MapView
+                        style={styles.map}
+                        provider={PROVIDER_GOOGLE}
+                        initialRegion={{
+                            latitude: coordinates?.latitude ?? 6.9271,
+                            longitude: coordinates?.longitude ?? 79.8612,
+                            latitudeDelta: 0.1,
+                            longitudeDelta: 0.1,
+                        }}
+                        onPress={(e) => setCoordinates(e.nativeEvent.coordinate)}
+                    >
+                        {coordinates && (
+                            <Marker coordinate={coordinates} />
+                        )}
+                    </MapView>
+                </View>
+                {errors.coordinates && <Text style={styles.errorText}>{errors.coordinates}</Text>}
             </View>
 
             {/* Gender Preference */}
@@ -1203,6 +1235,18 @@ export function PostForm({ visible, onClose, onSuccess, userId, editListing }: P
         },
 
         // New Styles
+        mapContainer: {
+            height: 200,
+            borderRadius: borderRadius.lg,
+            overflow: 'hidden',
+            marginTop: spacing.sm,
+            borderWidth: 1,
+            borderColor: colors.border,
+        },
+        map: {
+            width: '100%',
+            height: '100%',
+        },
         rowCenter: {
             flexDirection: 'row',
             alignItems: 'center',

@@ -77,8 +77,8 @@ export function MapFeed({ listings, onSelectListing, radiusFilter }: MapFeedProp
     }).start();
 
     // Center map slightly above the marker to make room for the bottom card
-    const lat = listing.coordinates?.latitude || calculateDummyLat(listing.id);
-    const lng = listing.coordinates?.longitude || calculateDummyLng(listing.id);
+    const lat = listing.coordinates!.latitude;
+    const lng = listing.coordinates!.longitude;
     
     mapRef.current?.animateToRegion({
       latitude: lat - 0.01,
@@ -117,30 +117,19 @@ export function MapFeed({ listings, onSelectListing, radiusFilter }: MapFeedProp
     }
   };
 
-  // Helper to generate a consistent dummy coordinate for listings without one
-  const calculateDummyLat = (id: string) => {
-    const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return DEFAULT_LAT + (hash % 100) * 0.0005;
-  };
-
-  const calculateDummyLng = (id: string) => {
-    const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return DEFAULT_LNG + ((hash * 3) % 100) * 0.0005;
-  };
-
   // Filter listings by radius
   const getFilteredListings = () => {
-    if (!radiusFilter || !userLocation) return listings;
+    // Only map listings with actual coordinates
+    const geoListings = listings.filter(l => l.coordinates?.latitude && l.coordinates?.longitude);
     
-    return listings.filter(listing => {
-      const lat = listing.coordinates?.latitude || calculateDummyLat(listing.id);
-      const lng = listing.coordinates?.longitude || calculateDummyLng(listing.id);
-      
+    if (!radiusFilter || !userLocation) return geoListings;
+    
+    return geoListings.filter(listing => {
       const dist = distanceInKm(
         userLocation.coords.latitude,
         userLocation.coords.longitude,
-        lat,
-        lng
+        listing.coordinates!.latitude,
+        listing.coordinates!.longitude
       );
       return dist <= radiusFilter;
     });
@@ -262,13 +251,10 @@ export function MapFeed({ listings, onSelectListing, radiusFilter }: MapFeedProp
         clusterTextColor="#fff"
       >
         {displayedListings.map(listing => {
-          const lat = listing.coordinates?.latitude || calculateDummyLat(listing.id);
-          const lng = listing.coordinates?.longitude || calculateDummyLng(listing.id);
-          
           return (
             <Marker
               key={listing.id}
-              coordinate={{ latitude: lat, longitude: lng }}
+              coordinate={{ latitude: listing.coordinates!.latitude, longitude: listing.coordinates!.longitude }}
               onPress={(e) => {
                 e.stopPropagation();
                 handleMarkerPress(listing);

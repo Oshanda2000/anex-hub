@@ -1,0 +1,7 @@
+﻿b389572 HEAD@{0}: pull origin main --rebase (start): checkout b389572f61faa757b49e253114e87028469eb685
+f3db29f HEAD@{1}: commit: Update app features
+d7fbea3 HEAD@{2}: commit: chore: push updates
+953f0f4 HEAD@{3}: commit: Add SplashScreen, Dark Mode support, and updated UI
+803f0ff HEAD@{4}: commit: Implement new listing form, favorites, and UI improvements
+cef40d2 HEAD@{5}: Branch: renamed refs/heads/master to refs/heads/main
+cef40d2 HEAD@{7}: commit (initial): Initial commit - ANEX HUB

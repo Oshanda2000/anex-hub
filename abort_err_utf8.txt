@@ -1,0 +1,25 @@
+﻿git : error: The following 
+untracked working tree 
+files would be overwritten 
+by reset:
+At line:1 char:1
++ git rebase --abort 2> 
+abort_err.txt ; cat 
+abort_err.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~
+    + CategoryInfo         
+     : NotSpecified: (err  
+  or: The foll...itten b   
+ y reset::String) [], R    
+emoteException
+    + FullyQualifiedErrorI 
+   d : NativeCommandError
+ 
+	.gitignore
+Please move or remove them 
+before you reset.
+Aborting
+fatal: could not move back 
+to f3db29fe570c015176696f89
+80b81d9a90de9983

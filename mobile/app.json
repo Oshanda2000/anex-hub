@@ -47,7 +47,7 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId":     "ca-app-pub-3940256099942544~1458002511",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
           "delayAppMeasurementInit": true,
           "skAdNetworkItems": [
             "cstr6suwn9.skadnetwork",
@@ -56,7 +56,8 @@
             "ydx93a7ass.skadnetwork"
           ]
         }
-      ]
+      ],
+      "@stripe/stripe-react-native"
     ],
     "web": {
       "favicon": "./assets/favicon.png"

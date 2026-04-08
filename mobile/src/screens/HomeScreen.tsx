@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, borderRadius, typography, shadows } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { BodimListing, POPULAR_CITIES, PropertyType } from '../types';
-import { subscribeToListings, deleteListing } from '../services/listings.service';
+import { searchListings, subscribeToListings, deleteListing } from '../services/listings.service';
 import { getSavedListingIds, toggleSavedListing } from '../services/listings.service';
 import { trackListingView } from '../services/ads.service';
 import { ListingCard } from '../components/ListingCard';
@@ -77,16 +77,23 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
     // Interstitial ad
     const { showIfReady: showInterstitial } = useInterstitialAd();
 
-    // ─── Real-time Firestore listener ───────────────────────────
-    useEffect(() => {
-        setIsLoading(true);
-        const unsubscribe = subscribeToListings((data) => {
+    // ─── Scalable Server Fetch ──────────────────────────────────
+    const fetchListings = async () => {
+        try {
+            const data = await searchListings(selectedCity, selectedCategory);
             setListings(data);
+        } catch (error) {
+            console.error("Fetch listings error:", error);
+        } finally {
             setIsLoading(false);
             setRefreshing(false);
-        });
-        return () => unsubscribe();
-    }, []);
+        }
+    };
+
+    useEffect(() => {
+        setIsLoading(true);
+        fetchListings();
+    }, [selectedCity, selectedCategory]);
 
     // ─── Load saved IDs when user changes ──────────────────────
     useEffect(() => {
@@ -97,7 +104,7 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
         }
     }, [user]);
 
-    // ─── Apply filters/sort ────────────────────────────────────
+    // ─── Apply local text search and sort ──────────────────────
     useEffect(() => {
         let result = [...listings];
 
@@ -108,14 +115,6 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
                 l.location.toLowerCase().includes(q) ||
                 l.city.toLowerCase().includes(q)
             );
-        }
-
-        if (selectedCity) {
-            result = result.filter(l => l.city === selectedCity);
-        }
-
-        if (selectedCategory !== 'all') {
-            result = result.filter(l => l.propertyType === selectedCategory);
         }
 
         switch (sortOption) {
@@ -132,7 +131,7 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
 
         setFilteredListings(result);
         setVisibleCount(10); // Reset when filters change
-    }, [listings, searchQuery, selectedCity, selectedCategory, sortOption]);
+    }, [listings, searchQuery, sortOption]);
 
     // ─── Featured listings (top 5 isFeatured or newest) ────────
     const featuredListings = useMemo(() => {
@@ -153,7 +152,10 @@ export function HomeScreen({ onPostListing, onProfile, user, onEditListing, onRe
         return items;
     }, [filteredListings, visibleCount]);
 
-    const onRefresh = () => setRefreshing(true);
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchListings();
+    };
 
     const handleSelectListing = async (listing: BodimListing) => {
         setSelectedListing(listing);
